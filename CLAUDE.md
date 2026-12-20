@@ -24,12 +24,18 @@ Google-familieagenda. Elk half uur wakker worden, ophalen, tekenen, daarna deep 
 - Apps Script redirect naar googleusercontent → `HTTPC_STRICT_FOLLOW_REDIRECTS` is nodig.
 - TLS staat nu op `setInsecure()` (bewuste keuze voor publieke data; kan strakker met root-CA).
 
-## Layout (pixels, landscape)
-- Links t/m `SPLIT_X = 125` (stippellijn): grote huidige prijs in ct, staafgrafiek y 46–110,
-  staven 5px breed; huidig en goedkoopste uur dicht zwart, rest 50% dither met dichte bovenrand;
-  stippellijn = gemiddelde; prijslabel boven goedkoopste en duurste uur; uurlabels om de 6 uur.
-- Rechts: datumkop (geldt als "vandaag"), daarna dagkoppen (MORGEN, ZONDAG 20), tijd vet,
-  titel afgekapt met '…', blokje = hele dag, "+N meer" rechtsboven als niet alles in 24u past.
+## Layout (pixels, landscape) – "optie C"
+- Bovenbalk y 0–14 (zwart, witte tekst): `nu <ct>`, ▼ laagste + uur, ▲ hoogste + uur, `gem <ct>`;
+  rechts datum + tijd van de laatste update. Pijlen zijn getekende driehoekjes (`pijl()`).
+- Agenda y 16–94 over de volle breedte: datumkop (geldt als "vandaag"), dagkoppen (MORGEN,
+  ZONDAG 20), tijd vet, titel afgekapt met '…', blokje = hele dag, "+N meer" rechts in de
+  datumregel als niet alles past (`AGENDA_ONDER = 94`, ruimte voor ca. 4 regels).
+- Prijsstrook y 95–127 (`tekenLijn`): stippellijn als scheiding, 2px dikke stapjeslijn per uur,
+  laagste prijs op de onderrand (y 126), hoogste op y 97; stippellijn = gemiddelde; vierkante
+  markeringen bij nu/laagste/hoogste. Verticale stippellijnen op hele klokuren deelbaar door 4,
+  met uurlabel bovenaan als de prijs dan onder gemiddeld is, onderaan als erboven.
+- Alle prijzen in hele centen (afgerond bij tekenen). Geen grote "nu"-prijs meer.
+- Mock-weergaven (huidig, A, B, C) maken: `python3 tools/mock/mock.py <map>` (PIL + Inter).
 
 ## Valkuilen
 - De library (`todd-herbert/heltec-eink-modules`) gebruikt een uitgeklede GFX: **geen
@@ -45,7 +51,7 @@ Google-familieagenda. Elk half uur wakker worden, ophalen, tekenen, daarna deep 
   waarschuwingen in eigen code (RAM 14%, flash 34% van 3,3 MB). Gebouwd met `config.example.h` als
   `config.h`, dus de echte `config.h` is niet gebruikt.
 - Nog **niet** gedaan: `pio run -t upload` en `pio device monitor` op de hardware.
-- Niet getest op hardware: het echte uiterlijk van de nieuwe layout en het gedrag van de API's
+- Niet getest op hardware: het echte uiterlijk van optie C (alleen gebouwd, niet op het scherm gezien) en het gedrag van de API's
   (bijv. of EnergyZero hourly of kwartierwaarden teruggeeft).
 
 ## Bouwen in een beperkte omgeving (bijv. cloud-sessie)
