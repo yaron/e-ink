@@ -7,8 +7,8 @@ Google-familieagenda en onderaan een lijngrafiek van de stroomprijzen. Elk half 
 
 ## Opbouw
 - `src/main.cpp` – alles: wifi, NTP (TZ `CET-1CEST,M3.5.0,M10.5.0/3`), ophalen, tekenen, slaap.
-- `include/config.h` – eigen instellingen (wifi, agenda-URL/token, opslag, energiebelasting, BTW,
-  `UPLOAD_VENSTER_SEC`). **Staat in .gitignore, nooit committen of tonen.** Voorbeeld: `config.example.h`.
+- `include/config.h` – eigen instellingen (wifi, agenda-URL/token, opslag, energiebelasting, BTW).
+  **Staat in .gitignore, nooit committen of tonen.** Voorbeeld: `config.example.h`.
 - `include/inter_fonts.h` – gegenereerde Adafruit-GFX-fonts uit Inter: `InterBig` (30px),
   `InterBold11`, `InterMed11`, `InterSemi9`. Tekens 0x20–0x7E plus 0x7F = '…'. Alleen ASCII.
 - `tools/agenda_apps_script.gs` – Google Apps Script web-app; geeft
@@ -27,9 +27,10 @@ Google-familieagenda en onderaan een lijngrafiek van de stroomprijzen. Elk half 
 ## Layout (pixels, landscape) – "optie C"
 - Bovenbalk y 0–14 (zwart, witte tekst): `nu <ct>`, ▼ laagste + uur, ▲ hoogste + uur, `gem <ct>`;
   rechts datum + tijd van de laatste update. Pijlen zijn getekende driehoekjes (`pijl()`).
-- Agenda y 16–94 over de volle breedte: datumkop (geldt als "vandaag"), dagkoppen (MORGEN,
-  ZONDAG 20), tijd vet, titel afgekapt met '…', blokje = hele dag, "+N meer" rechts in de
-  datumregel als niet alles past (`AGENDA_ONDER = 94`, ruimte voor ca. 4 regels).
+- Agenda y 16–94 over de volle breedte: begint direct met de afspraken van vandaag, zonder kop (de
+  datum staat in de bovenbalk). Latere dagen krijgen een dagkop (MORGEN, ZONDAG 20). Tijd vet, titel
+  afgekapt met '…', blokje = hele dag, "+N meer" rechts op de laatste regel als niet alles past
+  (`AGENDA_ONDER = 94`, ruimte voor 5 regels, of 4 plus een dagkop).
 - Prijsstrook y 95–127 (`tekenLijn`): stippellijn als scheiding, 2px dikke stapjeslijn per uur,
   laagste prijs op de onderrand (y 126), hoogste op y 97; stippellijn = gemiddelde; vierkante
   markeringen bij nu/laagste/hoogste. Verticale stippellijnen op hele klokuren deelbaar door 4,
@@ -42,7 +43,7 @@ Google-familieagenda en onderaan een lijngrafiek van de stroomprijzen. Elk half 
   `drawFastHLine`/`drawFastVLine`** → gebruik `drawLine`/`fillRect`/`drawPixel`.
 - Board in PlatformIO is bewust `heltec_wifi_lora_32_V3` met flags `-D ARDUINO_USB_CDC_ON_BOOT=1`
   en `-D Vision_Master_E290` (volgens de library-docs).
-- Tijdens deep sleep is er geen USB-poort. Uploaden binnen `UPLOAD_VENSTER_SEC` na reset, of
+- Tijdens deep sleep is er geen USB-poort. Uploaden gaat dan
   handmatig: BOOT vasthouden, RST drukken, BOOT loslaten, uploaden, daarna RST.
 - Afgeronde getallen: `%.0f` rondt ,5 naar even af, `lroundf` naar boven; verschil is verwaarloosbaar.
 

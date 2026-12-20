@@ -17,8 +17,7 @@ De build is gecontroleerd met PlatformIO 6 (RAM 14%, flash 34%).
 
 ## Uploaden terwijl het bordje slaapt
 
-- Binnen `UPLOAD_VENSTER_SEC` seconden na stroom erop of RST kan het gewoon.
-- Anders: houd BOOT ingedrukt, druk kort op RST, laat BOOT los, upload, druk daarna op RST.
+Houd BOOT ingedrukt, druk kort op RST, laat BOOT los, upload, druk daarna op RST.
 
 ## Mappen
 

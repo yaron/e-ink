@@ -113,7 +113,6 @@ bool haalAgenda() {
 // ---------------------------------------------------------------------------
 // Tekenen  (layout 296 x 128, landscape): balk y 0-14, agenda y 16-94, prijslijn y 95-127
 
-const char* DAGNAAM[]   = {"zondag","maandag","dinsdag","woensdag","donderdag","vrijdag","zaterdag"};
 const char* DAGNAAM_HL[] = {"ZONDAG","MAANDAG","DINSDAG","WOENSDAG","DONDERDAG","VRIJDAG","ZATERDAG"};
 const char* MAAND[]     = {"jan","feb","mrt","apr","mei","jun","jul","aug","sep","okt","nov","dec"};
 
@@ -202,7 +201,7 @@ void tekenBalk(int iMin, int iMax, float gem) {
   tekst(&InterBold11, x, 11, buf, WHITE);
 }
 
-// Agenda boven, tot en met y = AGENDA_ONDER. Geeft het aantal getoonde afspraken terug.
+// Agenda boven, tot en met y = AGENDA_ONDER. Begint direct met de afspraken van vandaag.
 const int AGENDA_ONDER = 94;     // laagste baseline van een afspraak
 const int STRIP_BOVEN  = 95;     // stippellijn boven de prijsstrook
 
@@ -210,22 +209,21 @@ void tekenAgenda() {
   const int x0 = 4, xr = 296 - 4;
   char buf[80];
   time_t nu = time(nullptr);
-  struct tm vandaag = *localtime(&nu);
 
-  // Datumkop (doet dienst als kop voor 'vandaag'); rechts ruimte voor "+N meer"
-  snprintf(buf, sizeof buf, "%s %d %s", DAGNAAM[vandaag.tm_wday], vandaag.tm_mday, MAAND[vandaag.tm_mon]);
-  int w = tekst(&InterBold11, x0, 27, buf);
-
-  if (!agendaOk)            { stippelH(w + 4, xr, 24, 2); tekst(&InterMed11, x0, 42, "Agenda niet bereikbaar"); return; }
-  if (aantalAfspraken == 0) { stippelH(w + 4, xr, 24, 2); tekst(&InterMed11, x0, 42, "Geen afspraken"); return; }
+  if (!agendaOk)            { tekst(&InterMed11, x0, 28, "Agenda niet bereikbaar"); return; }
+  if (aantalAfspraken == 0) { tekst(&InterMed11, x0, 28, "Geen afspraken"); return; }
 
   const int tijdW = tekstBreedte(&InterBold11, "00:00") + 6;
-  int y = 28, vorige = 0, getoond = 0;
+  // Afspraken van vandaag krijgen geen kop (de datum staat in de balk); latere dagen wel
+  int y = 14, vorige = 0;
+  auto past = [&](int i) {                                   // past afspraak i nog onder de huidige y?
+    return y + 14 + (dagVerschil(afspraken[i].start) != vorige ? 15 : 0) <= AGENDA_ONDER;
+  };
   for (int i = 0; i < aantalAfspraken; i++) {
     const Afspraak& a = afspraken[i];
     int d = dagVerschil(a.start);
     bool kop = d != vorige;
-    if (y + 14 + (kop ? 15 : 0) > AGENDA_ONDER) break;       // past niet meer
+    if (!past(i)) break;
 
     if (kop) {
       struct tm* s = localtime(&a.start);
@@ -248,20 +246,19 @@ void tekenAgenda() {
       tekst(&InterBold11, x0, y, buf);
       tx = x0 + tijdW;
     }
-    kapAf(&InterMed11, a.titel, buf, sizeof buf, xr - tx);
+    // Laatste regel die past: rechts "+N meer", de titel wordt daarvoor zo nodig korter afgekapt
+    int titelEinde = xr;
+    int meer = afsprakenIn24 - (i + 1);
+    bool laatste = i + 1 >= aantalAfspraken || !past(i + 1);
+    if (laatste && meer > 0) {
+      snprintf(buf, sizeof buf, "+%d meer", meer);
+      int mx = xr - tekstBreedte(&InterSemi9, buf);
+      tekst(&InterSemi9, mx, y, buf);
+      titelEinde = mx - 6;
+    }
+    kapAf(&InterMed11, a.titel, buf, sizeof buf, titelEinde - tx);
     tekst(&InterMed11, tx, y, buf);
-    getoond++;
   }
-
-  int meer = afsprakenIn24 - getoond;
-  int streepEinde = xr;
-  if (meer > 0) {
-    snprintf(buf, sizeof buf, "+%d meer", meer);
-    int mw = tekstBreedte(&InterSemi9, buf);
-    tekst(&InterSemi9, xr - mw, 27, buf);
-    streepEinde = xr - mw - 4;
-  }
-  stippelH(w + 4, streepEinde, 24, 2);
 }
 
 // Lijngrafiek (stapjes per uur) in een strook onderaan; de laagste prijs ligt op de onderrand van het scherm.
@@ -331,12 +328,6 @@ void teken() {
 
 void setup() {
   display.landscape();
-
-  // Na stroom erop of RST: even wakker blijven, zodat uploaden zonder knoppen lukt.
-  // Bij wekken door de timer slaat hij dit over. Instellen in config.h.
-  if (esp_sleep_get_wakeup_cause() != ESP_SLEEP_WAKEUP_TIMER) {
-    delay(UPLOAD_VENSTER_SEC * 1000UL);
-  }
 
   WiFi.begin(WIFI_SSID, WIFI_PASS);
   for (int i = 0; i < 40 && WiFi.status() != WL_CONNECTED; i++) delay(500);

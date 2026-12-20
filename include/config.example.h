@@ -15,6 +15,3 @@ const char* AGENDA_TOKEN = "VERVANG-DOOR-EEN-LANG-WILLEKEURIG-GEHEIM";
 const float OPSLAG_LEVERANCIER = 0.0;
 const float ENERGIEBELASTING   = 0.0;
 const float BTW                = 1.21;
-
-// Seconden wakker na stroom erop of RST (tijd om te uploaden). 0 = uit.
-const int UPLOAD_VENSTER_SEC = 30;
