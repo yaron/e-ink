@@ -78,6 +78,26 @@ def agenda(s, x0, xr, y=16, dagkop="zondag 20 dec"):
     meer = sum(1 for a in AFSPRAKEN if a[2]) - getoond
     return meer
 
+
+UPDATE = "20 dec 08:00"
+
+def pijl(s, x, y, omhoog):      # 7x6 driehoekje, y = baseline van de tekst ernaast
+    if omhoog: pts = [(x, y - 1), (x + 6, y - 1), (x + 3, y - 7)]
+    else:      pts = [(x, y - 7), (x + 6, y - 7), (x + 3, y - 1)]
+    s.d.polygon(pts, fill=1)
+
+def statbalk(s):
+    """Zwarte balk: nu, laagste (pijl omlaag + tijd), hoogste (pijl omhoog + tijd), gem, update-tijdstip."""
+    n = len(PRIJS); mn, mx = min(PRIJS), max(PRIJS)
+    s.zwart(0, 0, W - 1, 14)
+    uur = lambda i: "%02du" % ((START + i) % 24)
+    x = 4
+    x = s.tekst(x, 11, "nu ", semi9, 1); x = s.tekst(x, 11, str(PRIJS[0]), bold11, 1) + 8
+    pijl(s, x, 11, False); x = s.tekst(x + 9, 11, str(mn), bold11, 1); x = s.tekst(x + 4, 11, uur(PRIJS.index(mn)), semi9, 1) + 8
+    pijl(s, x, 11, True); x = s.tekst(x + 9, 11, str(mx), bold11, 1); x = s.tekst(x + 4, 11, uur(PRIJS.index(mx)), semi9, 1) + 8
+    s.tekst(x, 11, "gem ", semi9, 1); s.tekst(x + int(semi9.getlength("gem ")), 11, str(round(sum(PRIJS) / n)), bold11, 1)
+    s.tekst(W - 4 - int(semi9.getlength(UPDATE)), 11, UPDATE, semi9, 1)
+
 def maak_huidig(pad):
     s = Scherm(); balkgrafiek(s, 125); s.stip_v(125, 4, 124); agenda(s, 131, 293); s.bewaar(pad)
 
@@ -91,21 +111,7 @@ def maak_b(pad):
     s = Scherm(); n = len(PRIJS)
     mn, mx = min(PRIJS), max(PRIJS); gem = sum(PRIJS) / n
     iMn, iMx = PRIJS.index(mn), PRIJS.index(mx)
-    # Statistiekbalk (omgekeerd)
-    s.zwart(0, 0, W - 1, 14)
-    x = 5
-    for lbl, val, kleur in [("NU ", "%d" % PRIJS[0], 1), ("LAAG ", "%d" % mn, 1), ("", "%02du" % ((START + iMn) % 24), 1),
-                            ("HOOG ", "%d" % mx, 1), ("", "%02du" % ((START + iMx) % 24), 1), ("GEM ", "%d" % round(gem), 1)]:
-        pass
-    delen = [("nu", str(PRIJS[0]), None), ("laagst", str(mn), "%02d u" % ((START + iMn) % 24)),
-             ("hoogst", str(mx), "%02d u" % ((START + iMx) % 24)), ("gem", str(round(gem)), None)]
-    x = 5
-    for i, (k, v, t) in enumerate(delen):
-        if i: s.tekst(x, 11, "|", semi9, 1); x += 10
-        x = s.tekst(x, 11, k + " ", semi9, 1); x = s.tekst(x, 11, v, bold11, 1)
-        if t: x = s.tekst(x + 3, 11, "@" + t, semi9, 1)
-        x += 6
-    s.tekst(W - 4 - int(semi9.getlength("ct/kWh")), 11, "ct/kWh", semi9, 1)
+    statbalk(s)
     # Lijngrafiek (stapjes per uur) over het hele scherm onder de balk; agenda erbovenop met wit randje
     cx0, cx1, cy0, cy1 = 4, W - 6, 36, 112
     xs = lambda i: cx0 + round(i * (cx1 - cx0) / n)
@@ -140,6 +146,46 @@ def maak_b(pad):
         halo(tx, y, titel, med11)
     s.bewaar(pad)
 
+
+def maak_c(pad):
+    """Agenda boven, lijngrafiek in een strook onderaan; laagste prijs op de onderrand van het scherm."""
+    s = Scherm(); n = len(PRIJS); mn, mx = min(PRIJS), max(PRIJS); gem = sum(PRIJS) / n
+    iMn, iMx = PRIJS.index(mn), PRIJS.index(mx)
+    statbalk(s)
+    cx0, cx1, cy0, cy1 = 4, W - 6, 97, 126          # laagste prijs op y=126, onderste pixelrij=127
+    xs = lambda i: cx0 + round(i * (cx1 - cx0) / n)
+    ys = lambda v: cy1 - round((v - mn) / (mx - mn) * (cy1 - cy0))
+    # Agenda
+    x0, xr = 4, W - 4
+    tw = int(bold11.getlength("00:00")) + 6
+    w = s.tekst(x0, 27, "zondag 20 dec", bold11); s.stip_h(w + 4, xr - 52, 24)
+    y = 28; getoond = 0; totaal = sum(1 for a in AFSPRAKEN if a[2])
+    for dag, tijd, titel in AFSPRAKEN:
+        if titel is None:
+            if y + 29 > 94: break
+            y += 14; kw = s.tekst(x0, y, tijd, semi9); s.stip_h(kw + 4, xr, y - 3); y += 1; continue
+        if y + 14 > 94: break
+        y += 14
+        if tijd is None: s.zwart(x0, y - 7, x0 + 3, y - 4); tx = x0 + 8
+        else: s.tekst(x0, y, tijd, bold11); tx = x0 + tw
+        s.tekst(tx, y, titel, med11); getoond += 1
+    if totaal > getoond:
+        t = "+%d meer" % (totaal - getoond); s.tekst(xr - int(semi9.getlength(t)), 40 if False else 27, t, semi9)
+    # Lijnstrook
+    s.stip_h(0, W, 95, 4)
+    s.stip_h(cx0, cx1, ys(gem), 4)
+    for i, v in enumerate(PRIJS):
+        s.lijn((xs(i), ys(v)), (xs(i + 1), ys(v)), 2)
+        if i: s.lijn((xs(i), ys(PRIJS[i - 1])), (xs(i), ys(v)), 2)
+    for i in range(0, n, 4):
+        s.stip_v(xs(i), cy0 - 1, cy1 + 1, 3)
+        halo_t = "%02d" % ((START + i) % 24)
+        s.d.text((xs(i) + 2, 106 if i % 8 else 106), halo_t, font=semi9, fill=0, anchor="ls") if False else None
+    for xx, yy in [(xs(0) + 3, ys(PRIJS[0])), (xs(iMn) + 2, ys(mn)), (xs(iMx) + 2, ys(mx))]:
+        s.d.ellipse([xx - 3, yy - 3, xx + 3, yy + 3], fill=1, outline=0)
+        s.d.ellipse([xx - 1, yy - 1, xx + 1, yy + 1], fill=0)
+    s.bewaar(pad)
+
 if __name__ == "__main__":
     u = sys.argv[1]; os.makedirs(u, exist_ok=True)
-    maak_huidig(u + "/huidig.png"); maak_a(u + "/a_dynamisch.png"); maak_b(u + "/b_agenda_groot.png")
+    maak_huidig(u + "/huidig.png"); maak_a(u + "/a_dynamisch.png"); maak_b(u + "/b_agenda_groot.png"); maak_c(u + "/c_strook_onder.png")
