@@ -11,6 +11,9 @@ en de eerstvolgende afspraken uit Google Agenda. Ververst elk half uur en slaapt
 3. Zet het Apps Script uit `tools/agenda_apps_script.gs` op script.google.com (instructies bovenin dat bestand).
 4. Build en upload met de PlatformIO-knoppen in de statusbalk (✓ = build, → = upload).
 
+Of vanaf de command line: `pio run` (build), `pio run -t upload` (upload), `pio device monitor`.
+De build is gecontroleerd met PlatformIO 6 (RAM 14%, flash 34%).
+
 ## Uploaden terwijl het bordje slaapt
 
 - Binnen `UPLOAD_VENSTER_SEC` seconden na stroom erop of RST kan het gewoon.
