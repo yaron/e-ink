@@ -2,8 +2,8 @@
 
 ## Wat het is
 ESP32-S3-bordje (Heltec Vision Master E290) met zwart-wit e-ink-scherm 296×128 (landscape).
-Toont links de stroomprijzen van de komende 24 uur, rechts de eerstvolgende afspraken uit de
-Google-familieagenda. Elk half uur wakker worden, ophalen, tekenen, daarna deep sleep.
+Toont bovenin een statistiekbalk met stroomprijzen, daaronder de eerstvolgende afspraken uit de
+Google-familieagenda en onderaan een lijngrafiek van de stroomprijzen. Elk half uur wakker worden, ophalen, tekenen, daarna deep sleep.
 
 ## Opbouw
 - `src/main.cpp` – alles: wifi, NTP (TZ `CET-1CEST,M3.5.0,M10.5.0/3`), ophalen, tekenen, slaap.

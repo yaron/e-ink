@@ -24,6 +24,6 @@ De build is gecontroleerd met PlatformIO 6 (RAM 14%, flash 34%).
 
 - `src/main.cpp` – de sketch
 - `include/inter_fonts.h` – gegenereerde Inter-lettertypes (SIL Open Font License)
-- `tools/mock/mock.py` – maakt mock-afbeeldingen van de schermindelingen
+- `tools/mock/mock.py` – maakt een mock-afbeelding van de schermindeling
 - `include/config.example.h` – voorbeeldinstellingen
 - `tools/agenda_apps_script.gs` – Google Apps Script dat afspraken als JSON levert
