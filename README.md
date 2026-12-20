@@ -1,0 +1,24 @@
+# Stroomprijzen + agenda op Heltec Vision Master E290
+
+E-ink-scherm (296×128) met de stroomprijzen van de komende 24 uur (EnergyZero, EPEX day-ahead)
+en de eerstvolgende afspraken uit Google Agenda. Ververst elk half uur en slaapt daartussen.
+
+## Eerste keer
+
+1. Open deze map in VS Code met de PlatformIO-extensie.
+2. Kopieer `include/config.example.h` naar `include/config.h` en vul wifi, agenda-URL/token en tarieven in.
+   `config.h` staat in `.gitignore`.
+3. Zet het Apps Script uit `tools/agenda_apps_script.gs` op script.google.com (instructies bovenin dat bestand).
+4. Build en upload met de PlatformIO-knoppen in de statusbalk (✓ = build, → = upload).
+
+## Uploaden terwijl het bordje slaapt
+
+- Binnen `UPLOAD_VENSTER_SEC` seconden na stroom erop of RST kan het gewoon.
+- Anders: houd BOOT ingedrukt, druk kort op RST, laat BOOT los, upload, druk daarna op RST.
+
+## Mappen
+
+- `src/main.cpp` – de sketch
+- `include/inter_fonts.h` – gegenereerde Inter-lettertypes (SIL Open Font License)
+- `include/config.example.h` – voorbeeldinstellingen
+- `tools/agenda_apps_script.gs` – Google Apps Script dat afspraken als JSON levert
