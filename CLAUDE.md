@@ -41,10 +41,20 @@ Google-familieagenda. Elk half uur wakker worden, ophalen, tekenen, daarna deep 
 - Afgeronde getallen: `%.0f` rondt ,5 naar even af, `lroundf` naar boven; verschil is verwaarloosbaar.
 
 ## Status
-- Draait in Arduino IDE; net omgezet naar PlatformIO en nog **niet** met PlatformIO gebouwd.
-  Eerste stap: `pio run`, fouten oplossen, dan `pio run -t upload` en `pio device monitor`.
+- Draait in Arduino IDE; PlatformIO-build is gecontroleerd: `pio run` slaagt zonder fouten of
+  waarschuwingen in eigen code (RAM 14%, flash 34% van 3,3 MB). Gebouwd met `config.example.h` als
+  `config.h`, dus de echte `config.h` is niet gebruikt.
+- Nog **niet** gedaan: `pio run -t upload` en `pio device monitor` op de hardware.
 - Niet getest op hardware: het echte uiterlijk van de nieuwe layout en het gedrag van de API's
   (bijv. of EnergyZero hourly of kwartierwaarden teruggeeft).
+
+## Bouwen in een beperkte omgeving (bijv. cloud-sessie)
+- `platformio.ini` gebruikt het PlatformIO-register (`platform = espressif32`, libs op naam). Is
+  `api.registry.platformio.org` geblokkeerd, dan faalt `pio run` direct. Werkende omweg: platform
+  `pioarduino/platform-espressif32` (release-zip op GitHub), libraries via `git clone` en
+  `file://`-pad in `lib_deps`, en `tool-scons` handmatig neerzetten (`pip install scons`, kopieer
+  naar `~/.platformio/packages/tool-scons` met `package.json` en `.piopm`).
+- De waarschuwing "esp-idf-size: No such option '--ng'" bij het linken is onschuldig.
 
 ## Werkafspraken
 - Gebruiker spreekt Nederlands; code-commentaar en schermteksten in het Nederlands.
