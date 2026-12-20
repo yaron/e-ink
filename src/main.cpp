@@ -111,9 +111,8 @@ bool haalAgenda() {
 }
 
 // ---------------------------------------------------------------------------
-// Tekenen  (layout 296 x 128, landscape)
+// Tekenen  (layout 296 x 128, landscape): balk y 0-14, agenda y 16-94, prijslijn y 95-127
 
-const int SPLIT_X = 125;   // stippellijn tussen grafiek en agenda
 const char* DAGNAAM[]   = {"zondag","maandag","dinsdag","woensdag","donderdag","vrijdag","zaterdag"};
 const char* DAGNAAM_HL[] = {"ZONDAG","MAANDAG","DINSDAG","WOENSDAG","DONDERDAG","VRIJDAG","ZATERDAG"};
 const char* MAAND[]     = {"jan","feb","mrt","apr","mei","jun","jul","aug","sep","okt","nov","dec"};
@@ -167,89 +166,66 @@ int dagVerschil(time_t t) {
   return (int)((mktime(&d) - middernacht) / 86400);
 }
 
-void tekenPrijzen() {
-  char buf[24];
-  if (aantalUren == 0) { tekst(&InterBold11, 4, 60, "Geen prijzen"); return; }
-
-  // Grote huidige prijs
-  snprintf(buf, sizeof buf, "%.0f", uren[0].prijs * 100);
-  for (char* p = buf; *p; p++) if (*p == '.') *p = ',';
-  int x = tekst(&InterBig, 4, 27, buf);
-  tekst(&InterSemi9, x + 5, 15, "ct/kWh");
-  tekst(&InterSemi9, x + 5, 27, "nu");
-
-  float mn = 99, mx = -99, som = 0; int iMin = 0, iMax = 0;
-  for (int i = 0; i < aantalUren; i++) {
-    if (uren[i].prijs < mn) { mn = uren[i].prijs; iMin = i; }
-    if (uren[i].prijs > mx) { mx = uren[i].prijs; iMax = i; }
-    som += uren[i].prijs;
+// Driehoekje van 7 px breed en 7 px hoog, wit op de zwarte balk. y = onderkant van de tekst ernaast.
+void pijl(int x, int y, bool omhoog) {
+  for (int r = 0; r < 7; r++) {
+    int hw = omhoog ? r / 2 : (6 - r) / 2;
+    int yy = y - 7 + r;
+    display.drawLine(x + 3 - hw, yy, x + 3 + hw, yy, WHITE);
   }
-  float gem = som / aantalUren;
-  float onder = mn < 0 ? mn : 0;
-  float bereik = (mx - onder) > 0.001 ? (mx - onder) : 0.001;
-
-  const int gx = 6, gy = 46, gh = 64, bw = 5;   // staven tussen y=46 en y=110
-  const int nulY = gy + gh;
-  auto yv = [&](float v) { return gy + gh - (int)lroundf((v - onder) / bereik * gh); };
-
-  for (int i = 0; i < aantalUren; i++) {
-    int bx = gx + i * bw, y = yv(uren[i].prijs);
-    int top = min(y, nulY), h = abs(nulY - y); if (h < 2) h = 2;
-    if (i == 0 || i == iMin) {
-      display.fillRect(bx, top, bw - 1, h, BLACK);           // nu en goedkoopste: dicht
-    } else {
-      for (int yy = top; yy < top + h; yy++)                  // overige: grijs (dither) met dichte bovenrand
-        for (int xx = bx; xx < bx + bw - 1; xx++)
-          if (((xx + yy) & 1) == 0 || yy == top) display.drawPixel(xx, yy, BLACK);
-    }
-  }
-  stippelH(gx - 2, gx + 24 * bw, yv(gem), 3);                // gemiddelde
-  display.drawLine(gx - 2, nulY, gx - 2 + 24 * bw, nulY, BLACK);
-
-  // Prijs boven het goedkoopste en het duurste uur (met witte achtergrond)
-  auto prijsLabel = [&](int i) {
-    snprintf(buf, sizeof buf, "%ld", lroundf(uren[i].prijs * 100));
-    int lw = tekstBreedte(&InterSemi9, buf);
-    int lx = gx + i * bw + (bw - 1) / 2 - lw / 2;
-    lx = max(0, min(lx, SPLIT_X - 4 - lw));
-    int ly = min(yv(uren[i].prijs), nulY) - 3;
-    display.fillRect(lx - 1, ly - 9, lw + 2, 10, WHITE);
-    tekst(&InterSemi9, lx, ly, buf);
-  };
-  prijsLabel(iMin);
-  if (iMax != iMin) prijsLabel(iMax);
-
-  // Urenas
-  for (int i = 0; i < aantalUren; i += 6) {
-    int bx = gx + i * bw;
-    display.drawLine(bx, nulY + 1, bx, nulY + 2, BLACK);
-    snprintf(buf, sizeof buf, "%02d", uren[i].uur);
-    tekst(&InterSemi9, bx, nulY + 13, buf);
-  }
-  if (aantalUren < 24) tekst(&InterSemi9, gx + aantalUren * bw + 3, nulY - 4, "na 13u");
 }
 
+// Zwarte statistiekbalk bovenaan: nu, laagste (pijl omlaag + uur), hoogste (pijl omhoog + uur),
+// gemiddelde en het tijdstip van de laatste update (rechts).
+void tekenBalk(int iMin, int iMax, float gem) {
+  char buf[24];
+  display.fillRect(0, 0, 296, 15, BLACK);
+  time_t nu = time(nullptr);
+  struct tm t = *localtime(&nu);
+  snprintf(buf, sizeof buf, "%d %s %02d:%02d", t.tm_mday, MAAND[t.tm_mon], t.tm_hour, t.tm_min);
+  tekst(&InterSemi9, 296 - 4 - tekstBreedte(&InterSemi9, buf), 11, buf, WHITE);
+  if (aantalUren == 0) { tekst(&InterSemi9, 4, 11, "geen prijzen", WHITE); return; }
+
+  int x = tekst(&InterSemi9, 4, 11, "nu ", WHITE);
+  snprintf(buf, sizeof buf, "%ld", lroundf(uren[0].prijs * 100));
+  x = tekst(&InterBold11, x, 11, buf, WHITE) + 8;
+  int idx[2] = {iMin, iMax};
+  for (int k = 0; k < 2; k++) {
+    pijl(x, 11, k == 1);
+    snprintf(buf, sizeof buf, "%ld", lroundf(uren[idx[k]].prijs * 100));
+    x = tekst(&InterBold11, x + 9, 11, buf, WHITE) + 4;
+    snprintf(buf, sizeof buf, "%02du", uren[idx[k]].uur);
+    x = tekst(&InterSemi9, x, 11, buf, WHITE) + 8;
+  }
+  x = tekst(&InterSemi9, x, 11, "gem ", WHITE);
+  snprintf(buf, sizeof buf, "%ld", lroundf(gem * 100));
+  tekst(&InterBold11, x, 11, buf, WHITE);
+}
+
+// Agenda boven, tot en met y = AGENDA_ONDER. Geeft het aantal getoonde afspraken terug.
+const int AGENDA_ONDER = 94;     // laagste baseline van een afspraak
+const int STRIP_BOVEN  = 95;     // stippellijn boven de prijsstrook
+
 void tekenAgenda() {
-  const int x0 = SPLIT_X + 6, xr = 296 - 3;
+  const int x0 = 4, xr = 296 - 4;
   char buf[80];
   time_t nu = time(nullptr);
   struct tm vandaag = *localtime(&nu);
 
-  // Datumkop (doet dienst als kop voor 'vandaag')
+  // Datumkop (doet dienst als kop voor 'vandaag'); rechts ruimte voor "+N meer"
   snprintf(buf, sizeof buf, "%s %d %s", DAGNAAM[vandaag.tm_wday], vandaag.tm_mday, MAAND[vandaag.tm_mon]);
-  int w = tekst(&InterBold11, x0, 13, buf);
-  stippelH(w + 4, xr, 10, 2);
+  int w = tekst(&InterBold11, x0, 27, buf);
 
-  if (!agendaOk)            { tekst(&InterMed11, x0, 32, "Agenda niet bereikbaar"); return; }
-  if (aantalAfspraken == 0) { tekst(&InterMed11, x0, 32, "Geen afspraken"); return; }
+  if (!agendaOk)            { stippelH(w + 4, xr, 24, 2); tekst(&InterMed11, x0, 42, "Agenda niet bereikbaar"); return; }
+  if (aantalAfspraken == 0) { stippelH(w + 4, xr, 24, 2); tekst(&InterMed11, x0, 42, "Geen afspraken"); return; }
 
   const int tijdW = tekstBreedte(&InterBold11, "00:00") + 6;
-  int y = 16, vorige = 0, getoond = 0;
+  int y = 28, vorige = 0, getoond = 0;
   for (int i = 0; i < aantalAfspraken; i++) {
     const Afspraak& a = afspraken[i];
     int d = dagVerschil(a.start);
     bool kop = d != vorige;
-    if (y + 14 + (kop ? 15 : 0) > 128) break;                // past niet meer
+    if (y + 14 + (kop ? 15 : 0) > AGENDA_ONDER) break;       // past niet meer
 
     if (kop) {
       struct tm* s = localtime(&a.start);
@@ -276,21 +252,78 @@ void tekenAgenda() {
     tekst(&InterMed11, tx, y, buf);
     getoond++;
   }
+
   int meer = afsprakenIn24 - getoond;
+  int streepEinde = xr;
   if (meer > 0) {
-    // rechtsboven in de datumregel, over de stippellijn heen
     snprintf(buf, sizeof buf, "+%d meer", meer);
     int mw = tekstBreedte(&InterSemi9, buf);
-    display.fillRect(xr - mw - 3, 2, mw + 3, 12, WHITE);
-    tekst(&InterSemi9, xr - mw, 13, buf);
+    tekst(&InterSemi9, xr - mw, 27, buf);
+    streepEinde = xr - mw - 4;
+  }
+  stippelH(w + 4, streepEinde, 24, 2);
+}
+
+// Lijngrafiek (stapjes per uur) in een strook onderaan; de laagste prijs ligt op de onderrand van het scherm.
+void tekenLijn(int iMin, int iMax, float gem) {
+  if (aantalUren == 0) return;
+  const int cx0 = 4, cx1 = 296 - 6, cy0 = 97, cy1 = 126;
+  const int n = aantalUren;
+  float mn = uren[iMin].prijs, mx = uren[iMax].prijs;
+  float bereik = (mx - mn) > 0.0005f ? (mx - mn) : 0.0005f;
+  auto xs = [&](int i) { return cx0 + (i * (cx1 - cx0) + n / 2) / n; };
+  auto ys = [&](float v) { return cy1 - (int)lroundf((v - mn) / bereik * (cy1 - cy0)); };
+
+  stippelH(0, 296, STRIP_BOVEN, 4);                          // scheiding met agenda
+  stippelH(cx0, cx1, ys(gem), 4);                            // gemiddelde
+
+  // Uurlijnen en -labels (elke 4 uur, op hele klokuren): label boven bij onder-gemiddeld, onder bij boven-gemiddeld
+  char buf[8];
+  for (int i = 0; i < n; i++) {
+    if (uren[i].uur % 4 != 0) continue;
+    int x = xs(i);
+    stippelV(x, cy0 - 1, cy1 + 2, 3);
+    snprintf(buf, sizeof buf, "%02d", uren[i].uur);
+    int lw = tekstBreedte(&InterSemi9, buf);
+    int ly = uren[i].prijs < gem ? 106 : 127;
+    if (x + 3 + lw > 296) continue;
+    display.fillRect(x + 2, ly - 8, lw + 2, 10, WHITE);
+    tekst(&InterSemi9, x + 3, ly, buf);
+  }
+
+  // Lijn, 2 px dik
+  for (int i = 0; i < n; i++) {
+    int y = ys(uren[i].prijs), xa = xs(i), xb = xs(i + 1);
+    display.drawLine(xa, y, xb, y, BLACK);
+    display.drawLine(xa, y + 1, xb, y + 1, BLACK);
+    if (i > 0) {
+      int yp = ys(uren[i - 1].prijs);
+      display.drawLine(xa, yp, xa, y, BLACK);
+      display.drawLine(xa + 1, yp, xa + 1, y, BLACK);
+    }
+  }
+
+  // Markeringen: nu, laagste, hoogste
+  int punten[3][2] = {{xs(0) + 3, ys(uren[0].prijs)}, {xs(iMin) + 2, ys(mn)}, {xs(iMax) + 2, ys(mx)}};
+  for (auto& p : punten) {
+    int py = max(99, min(p[1], 124));
+    display.fillRect(p[0] - 3, py - 3, 7, 7, WHITE);
+    display.fillRect(p[0] - 2, py - 2, 5, 5, BLACK);
   }
 }
 
 void teken() {
   display.clearMemory();
-  tekenPrijzen();
-  stippelV(SPLIT_X, 4, 124, 2);
+  int iMin = 0, iMax = 0; float som = 0;
+  for (int i = 0; i < aantalUren; i++) {
+    if (uren[i].prijs < uren[iMin].prijs) iMin = i;
+    if (uren[i].prijs > uren[iMax].prijs) iMax = i;
+    som += uren[i].prijs;
+  }
+  float gem = aantalUren ? som / aantalUren : 0;
   tekenAgenda();
+  tekenLijn(iMin, iMax, gem);
+  tekenBalk(iMin, iMax, gem);
   display.update();
 }
 

@@ -1,7 +1,8 @@
 # Stroomprijzen + agenda op Heltec Vision Master E290
 
-E-ink-scherm (296×128) met de stroomprijzen van de komende 24 uur (EnergyZero, EPEX day-ahead)
-en de eerstvolgende afspraken uit Google Agenda. Ververst elk half uur en slaapt daartussen.
+E-ink-scherm (296×128): bovenin een balk met nu/laagste/hoogste/gemiddelde prijs en het updatetijdstip,
+daaronder de eerstvolgende afspraken uit Google Agenda, onderaan een lijngrafiek van de stroomprijzen
+van de komende uren (EnergyZero, EPEX day-ahead). Ververst elk half uur en slaapt daartussen.
 
 ## Eerste keer
 
@@ -23,5 +24,6 @@ De build is gecontroleerd met PlatformIO 6 (RAM 14%, flash 34%).
 
 - `src/main.cpp` – de sketch
 - `include/inter_fonts.h` – gegenereerde Inter-lettertypes (SIL Open Font License)
+- `tools/mock/mock.py` – maakt een mock-afbeelding van de schermindeling
 - `include/config.example.h` – voorbeeldinstellingen
 - `tools/agenda_apps_script.gs` – Google Apps Script dat afspraken als JSON levert
