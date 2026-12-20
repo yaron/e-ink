@@ -177,10 +177,12 @@ def maak_c(pad):
     for i, v in enumerate(PRIJS):
         s.lijn((xs(i), ys(v)), (xs(i + 1), ys(v)), 2)
         if i: s.lijn((xs(i), ys(PRIJS[i - 1])), (xs(i), ys(v)), 2)
-    for i in range(0, n, 4):
-        s.stip_v(xs(i), cy0 - 1, cy1 + 1, 3)
-        halo_t = "%02d" % ((START + i) % 24)
-        s.d.text((xs(i) + 2, 106 if i % 8 else 106), halo_t, font=semi9, fill=0, anchor="ls") if False else None
+    for i in range(0, n, 4):                                  # uurlabel: boven bij onder-gemiddeld, onder bij boven-gemiddeld
+        s.stip_v(xs(i), cy0 - 1, cy1 + 2, 3)
+        by = 106 if PRIJS[i] < gem else 127
+        t = "%02d" % ((START + i) % 24)
+        s.d.text((xs(i) + 3, by), t, font=semi9, fill=1, anchor="ls", stroke_width=1, stroke_fill=1)
+        s.tekst(xs(i) + 3, by, t, semi9)
     for xx, yy in [(xs(0) + 3, ys(PRIJS[0])), (xs(iMn) + 2, ys(mn)), (xs(iMx) + 2, ys(mx))]:
         s.d.ellipse([xx - 3, yy - 3, xx + 3, yy + 3], fill=1, outline=0)
         s.d.ellipse([xx - 1, yy - 1, xx + 1, yy + 1], fill=0)
