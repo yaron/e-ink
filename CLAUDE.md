@@ -35,7 +35,7 @@ Google-familieagenda. Elk half uur wakker worden, ophalen, tekenen, daarna deep 
   markeringen bij nu/laagste/hoogste. Verticale stippellijnen op hele klokuren deelbaar door 4,
   met uurlabel bovenaan als de prijs dan onder gemiddeld is, onderaan als erboven.
 - Alle prijzen in hele centen (afgerond bij tekenen). Geen grote "nu"-prijs meer.
-- Mock-weergaven (huidig, A, B, C) maken: `python3 tools/mock/mock.py <map>` (PIL + Inter).
+- Mock-weergave maken: `python3 tools/mock/mock.py <map>` (PIL + Inter).
 
 ## Valkuilen
 - De library (`todd-herbert/heltec-eink-modules`) gebruikt een uitgeklede GFX: **geen
