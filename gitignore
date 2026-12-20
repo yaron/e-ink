@@ -1,0 +1,7 @@
+# PlatformIO
+.pio/
+.vscode/*
+!.vscode/extensions.json
+
+# Eigen instellingen (wifi-wachtwoord, agenda-token)
+include/config.h
