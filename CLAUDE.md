@@ -1,0 +1,51 @@
+# Handover: stroomprijzen + agenda op Heltec Vision Master E290
+
+## Wat het is
+ESP32-S3-bordje (Heltec Vision Master E290) met zwart-wit e-ink-scherm 296×128 (landscape).
+Toont links de stroomprijzen van de komende 24 uur, rechts de eerstvolgende afspraken uit de
+Google-familieagenda. Elk half uur wakker worden, ophalen, tekenen, daarna deep sleep.
+
+## Opbouw
+- `src/main.cpp` – alles: wifi, NTP (TZ `CET-1CEST,M3.5.0,M10.5.0/3`), ophalen, tekenen, slaap.
+- `include/config.h` – eigen instellingen (wifi, agenda-URL/token, opslag, energiebelasting, BTW,
+  `UPLOAD_VENSTER_SEC`). **Staat in .gitignore, nooit committen of tonen.** Voorbeeld: `config.example.h`.
+- `include/inter_fonts.h` – gegenereerde Adafruit-GFX-fonts uit Inter: `InterBig` (30px),
+  `InterBold11`, `InterMed11`, `InterSemi9`. Tekens 0x20–0x7E plus 0x7F = '…'. Alleen ASCII.
+- `tools/agenda_apps_script.gs` – Google Apps Script web-app; geeft
+  `{"n24": <aantal in 24u>, "ev": [{"s": unix-start, "a": 0|1 hele dag, "t": "titel"}]}`.
+  Beveiligd met `?token=`. Titels worden daar al naar ASCII omgezet.
+
+## Databronnen
+- Prijzen: `https://api.energyzero.nl/v1/energyprices?fromDate=…Z&tillDate=…Z&interval=4&usageType=1&inclBtw=false`
+  → `Prices[].price` (EUR/kWh, kaal) en `readingDate` (UTC). Code groepeert per uur (voor als er
+  kwartierprijzen komen). Eindprijs = (kaal + opslag + energiebelasting) × BTW, in euro's, **niet
+  afronden bij opslaan**; afronden op hele centen gebeurt pas bij het tekenen.
+- Day-ahead-prijzen voor morgen komen rond 13:00; daarvoor zijn er minder dan 24 uren ("na 13u").
+- Apps Script redirect naar googleusercontent → `HTTPC_STRICT_FOLLOW_REDIRECTS` is nodig.
+- TLS staat nu op `setInsecure()` (bewuste keuze voor publieke data; kan strakker met root-CA).
+
+## Layout (pixels, landscape)
+- Links t/m `SPLIT_X = 125` (stippellijn): grote huidige prijs in ct, staafgrafiek y 46–110,
+  staven 5px breed; huidig en goedkoopste uur dicht zwart, rest 50% dither met dichte bovenrand;
+  stippellijn = gemiddelde; prijslabel boven goedkoopste en duurste uur; uurlabels om de 6 uur.
+- Rechts: datumkop (geldt als "vandaag"), daarna dagkoppen (MORGEN, ZONDAG 20), tijd vet,
+  titel afgekapt met '…', blokje = hele dag, "+N meer" rechtsboven als niet alles in 24u past.
+
+## Valkuilen
+- De library (`todd-herbert/heltec-eink-modules`) gebruikt een uitgeklede GFX: **geen
+  `drawFastHLine`/`drawFastVLine`** → gebruik `drawLine`/`fillRect`/`drawPixel`.
+- Board in PlatformIO is bewust `heltec_wifi_lora_32_V3` met flags `-D ARDUINO_USB_CDC_ON_BOOT=1`
+  en `-D Vision_Master_E290` (volgens de library-docs).
+- Tijdens deep sleep is er geen USB-poort. Uploaden binnen `UPLOAD_VENSTER_SEC` na reset, of
+  handmatig: BOOT vasthouden, RST drukken, BOOT loslaten, uploaden, daarna RST.
+- Afgeronde getallen: `%.0f` rondt ,5 naar even af, `lroundf` naar boven; verschil is verwaarloosbaar.
+
+## Status
+- Draait in Arduino IDE; net omgezet naar PlatformIO en nog **niet** met PlatformIO gebouwd.
+  Eerste stap: `pio run`, fouten oplossen, dan `pio run -t upload` en `pio device monitor`.
+- Niet getest op hardware: het echte uiterlijk van de nieuwe layout en het gedrag van de API's
+  (bijv. of EnergyZero hourly of kwartierwaarden teruggeeft).
+
+## Werkafspraken
+- Gebruiker spreekt Nederlands; code-commentaar en schermteksten in het Nederlands.
+- Geen geheimen (wifi, token, script-URL) in commits, logs of output.
