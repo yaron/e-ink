@@ -1,8 +1,7 @@
 # Stroomprijzen + agenda op Heltec Vision Master E290
 
-E-ink-scherm (296×128): bovenin een balk met nu/laagste/hoogste/gemiddelde prijs en het updatetijdstip,
-daaronder de eerstvolgende afspraken uit Google Agenda, onderaan een lijngrafiek van de stroomprijzen
-van de komende uren (EnergyZero, EPEX day-ahead). Ververst elk half uur en slaapt daartussen.
+E-ink-scherm (296×128): bovenin de eerstvolgende afspraken uit Google Agenda, daaronder een lijngrafiek van de stroomprijzen
+van de komende uren, onderaan een balk met nu/laagste/hoogste/gemiddelde prijs en het updatetijdstip (EnergyZero, EPEX day-ahead). Ververst elk half uur en slaapt daartussen.
 
 ## Eerste keer
 

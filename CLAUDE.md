@@ -2,8 +2,8 @@
 
 ## Wat het is
 ESP32-S3-bordje (Heltec Vision Master E290) met zwart-wit e-ink-scherm 296×128 (landscape).
-Toont bovenin een statistiekbalk met stroomprijzen, daaronder de eerstvolgende afspraken uit de
-Google-familieagenda en onderaan een lijngrafiek van de stroomprijzen. Elk half uur wakker worden, ophalen, tekenen, daarna deep sleep.
+Toont bovenin de eerstvolgende afspraken uit de Google-familieagenda, daaronder een lijngrafiek
+van de stroomprijzen en onderaan een statistiekbalk met prijzen. Elk half uur wakker worden, ophalen, tekenen, daarna deep sleep.
 
 ## Opbouw
 - `src/main.cpp` – alles: wifi, NTP (TZ `CET-1CEST,M3.5.0,M10.5.0/3`), ophalen, tekenen, slaap.
@@ -25,15 +25,16 @@ Google-familieagenda en onderaan een lijngrafiek van de stroomprijzen. Elk half 
 - TLS staat nu op `setInsecure()` (bewuste keuze voor publieke data; kan strakker met root-CA).
 
 ## Layout (pixels, landscape) – "optie C"
-- Bovenbalk y 0–14 (zwart, witte tekst): `nu <ct>`, ▼ laagste + uur, ▲ hoogste + uur, `gem <ct>`;
-  rechts datum + tijd van de laatste update. Pijlen zijn getekende driehoekjes (`pijl()`).
-- Agenda y 16–94 over de volle breedte: datumkop (geldt als "vandaag"), dagkoppen (MORGEN,
+- Agenda y 0–84 over de volle breedte: datumkop (geldt als "vandaag"), dagkoppen (MORGEN,
   ZONDAG 20), tijd vet, titel afgekapt met '…', blokje = hele dag, "+N meer" rechts in de
-  datumregel als niet alles past (`AGENDA_ONDER = 94`, ruimte voor ca. 4 regels).
-- Prijsstrook y 95–127 (`tekenLijn`): stippellijn als scheiding, 2px dikke stapjeslijn per uur,
-  laagste prijs op de onderrand (y 126), hoogste op y 97; stippellijn = gemiddelde; vierkante
-  markeringen bij nu/laagste/hoogste. Verticale stippellijnen op hele klokuren deelbaar door 4,
-  met uurlabel bovenaan als de prijs dan onder gemiddeld is, onderaan als erboven.
+  datumregel als niet alles past (`AGENDA_ONDER = 84`, ruimte voor 5 regels).
+- Prijsstrook y 87–112 (`tekenLijn`): stippellijn als scheiding, 2px dikke stapjeslijn per uur,
+  laagste prijs op y 110, hoogste op y 90; stippellijn = gemiddelde; vierkante markeringen bij
+  nu/laagste/hoogste. Verticale stippellijnen op hele klokuren deelbaar door 4, met uurlabel
+  bovenaan als de prijs dan onder gemiddeld is, onderaan als erboven.
+- Statistiekbalk onderaan y 113–127 (`tekenBalk`, zwart, witte tekst): `nu <ct>`, ▼ laagste +
+  uur, ▲ hoogste + uur, `gem <ct>`; rechts datum + tijd van de laatste update. Pijlen zijn
+  getekende driehoekjes (`pijl()`).
 - Alle prijzen in hele centen (afgerond bij tekenen). Geen grote "nu"-prijs meer.
 - Mock-weergave maken: `python3 tools/mock/mock.py <map>` (PIL + Inter).
 
