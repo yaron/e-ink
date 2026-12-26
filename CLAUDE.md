@@ -7,6 +7,8 @@ van de stroomprijzen en onderaan een statistiekbalk met prijzen. Elk half uur wa
 
 ## Opbouw
 - `src/main.cpp` – alles: wifi, NTP (TZ `CET-1CEST,M3.5.0,M10.5.0/3`), ophalen, tekenen, slaap.
+  `verbind()` doet wifi + NTP samen met max. 5 pogingen en exponentiële backoff (2/4/8/16 s);
+  pas na de laatste mislukte poging komt de foutmelding op het scherm en slaapt hij 10 minuten.
 - `include/config.h` – eigen instellingen (wifi, agenda-URL/token, opslag, energiebelasting, BTW,
   `UPLOAD_VENSTER_SEC`). **Staat in .gitignore, nooit committen of tonen.** Voorbeeld: `config.example.h`.
 - `include/inter_fonts.h` – gegenereerde Adafruit-GFX-fonts uit Inter: `InterBig` (30px),

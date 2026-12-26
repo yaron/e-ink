@@ -332,6 +332,37 @@ void teken() {
 
 // ---------------------------------------------------------------------------
 
+// Wifi + NTP, als één blok opnieuw geprobeerd met exponentiële wachttijd (2, 4, 8, 16 s, max 30 s).
+// Geeft nullptr terug bij succes, anders de foutmelding van de laatste poging.
+const int VERBIND_POGINGEN = 5;
+
+const char* verbind() {
+  const char* fout = "Geen wifi";
+  unsigned long wacht = 2000;
+  for (int poging = 1; poging <= VERBIND_POGINGEN; poging++) {
+    WiFi.disconnect(true);
+    WiFi.mode(WIFI_STA);
+    WiFi.begin(WIFI_SSID, WIFI_PASS);
+    for (int i = 0; i < 40 && WiFi.status() != WL_CONNECTED; i++) delay(500);
+
+    if (WiFi.status() == WL_CONNECTED) {
+      configTzTime("CET-1CEST,M3.5.0,M10.5.0/3", "pool.ntp.org");
+      struct tm tmNu;
+      if (getLocalTime(&tmNu, 15000)) return nullptr;
+      fout = "Geen tijd (NTP)";
+    } else {
+      fout = "Geen wifi";
+    }
+
+    if (poging < VERBIND_POGINGEN) {
+      delay(wacht);
+      wacht = min(wacht * 2, 30000UL);
+    }
+  }
+  WiFi.disconnect(true);
+  return fout;
+}
+
 void setup() {
   display.landscape();
 
@@ -341,13 +372,8 @@ void setup() {
     delay(UPLOAD_VENSTER_SEC * 1000UL);
   }
 
-  WiFi.begin(WIFI_SSID, WIFI_PASS);
-  for (int i = 0; i < 40 && WiFi.status() != WL_CONNECTED; i++) delay(500);
-  if (WiFi.status() != WL_CONNECTED) { toonFout("Geen wifi"); gaSlapen(600); }
-
-  configTzTime("CET-1CEST,M3.5.0,M10.5.0/3", "pool.ntp.org");
-  struct tm tmNu;
-  if (!getLocalTime(&tmNu, 15000)) { toonFout("Geen tijd (NTP)"); gaSlapen(600); }
+  const char* fout = verbind();
+  if (fout) { toonFout(fout); gaSlapen(600); }
 
   bool prijzenOk = haalPrijzen();
   agendaOk = haalAgenda();
